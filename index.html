@@ -1,240 +1,21 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<title>IT Call Report & Party Manager</title>
-<style>
-  body { font-family: Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 15px; }
-  .tabs { max-width: 1150px; margin: 0 auto 15px auto; display: flex; gap: 10px; flex-wrap: wrap; }
-  .tab-btn {
-    padding: 10px 18px; background: #ddd; border: none; border-radius: 5px;
-    cursor: pointer; font-weight: bold; font-size: 14px;
-  }
-  .tab-btn.active { background: #0056b3; color: white; }
-  .container { max-width: 1150px; margin: auto; display: flex; gap: 20px; }
-  .section { display: none; width: 100%; }
-  .section.active { display: flex; gap: 20px; }
-  .panel {
-    background: #fff; padding: 20px; border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1); box-sizing: border-box;
-  }
-  .form-panel { width: 35%; }
-  .full-panel { width: 100%; }
-  h2 { margin-top: 0; font-size: 18px; color: #333; border-bottom: 1px solid #eee; padding-bottom: 8px; }
-  .form-group { margin-bottom: 10px; }
-  .form-group label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; }
-  .form-group input, .form-group textarea, .form-group select {
-    width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px;
-  }
-  .btn {
-    padding: 10px 15px; background: #0056b3; color: white; border: none;
-    border-radius: 4px; font-size: 14px; cursor: pointer; margin-top: 5px;
-  }
-  .btn-green { background: #28a745; }
-  .btn-red { background: #dc3545; padding: 5px 10px; font-size: 12px; }
-  .btn-small { padding: 5px 10px; font-size: 12px; }
-  .filter-bar {
-    display: flex; gap: 10px; background: #eef4fb; padding: 12px;
-    border-radius: 6px; margin-bottom: 15px; align-items: center; flex-wrap: wrap;
-  }
-  .filter-bar select, .filter-bar input {
-    padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px;
-  }
-  .a4-page {
-    width: 210mm; min-height: 297mm; background: white; padding: 20mm;
-    box-sizing: border-box; box-shadow: 0 2px 8px rgba(0,0,0,0.15); position: relative;
-  }
-  .header {
-    border-bottom: 2px solid #0056b3; padding-bottom: 10px; margin-bottom: 20px;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .company-name { font-size: 24px; font-weight: bold; color: #0056b3; }
-  .company-sub { font-size: 12px; color: #555; }
-  .report-title {
-    text-align: center; font-size: 18px; font-weight: bold; background: #eef4fb;
-    padding: 6px; margin-bottom: 20px; border: 1px solid #b8d4f5;
-  }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-  th, td { border: 1px solid #ccc; padding: 8px 10px; font-size: 13px; text-align: left; }
-  th { background: #f4f4f4; }
-  .footer-sign {
-    position: absolute; bottom: 25mm; left: 20mm; right: 20mm;
-    display: flex; justify-content: space-between; align-items: flex-end;
-  }
-  .stamp-box {
-    border: 2px solid #0056b3; color: #0056b3; padding: 8px 15px; text-align: center;
-    font-weight: bold; border-radius: 6px; transform: rotate(-3deg); font-size: 13px;
-  }
-  .sign-line { border-top: 1px solid #333; width: 180px; text-align: center; padding-top: 5px; font-size: 13px; }
-  @media print {
-    body { background: none; padding: 0; }
-    .tabs, .form-panel { display: none !important; }
-    .container, .section { display: block !important; max-width: 100%; }
-    .a4-page { box-shadow: none; width: 100%; margin: 0; }
-  }
-</style>
-</head>
-<body>
-<div class="tabs">
-  <button class="tab-btn active" id="btn-generator" onclick="switchTab('generator')">1. Create Call Report</button>
-  <button class="tab-btn" id="btn-history" onclick="switchTab('history')">2. Party-Wise Reports (<span id="reportCount">0</span>)</button>
-  <button class="tab-btn" id="btn-parties" onclick="switchTab('parties')">3. Manage Parties (<span id="partyCount">0</span>)</button>
-  <button class="tab-btn" id="btn-codes" onclick="switchTab('codes')">4. Manage Work Codes</button>
-</div>
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import { getDatabase, ref, set, onValue } from "https://gstatic.com";
 
-<div class="container">
-  <div id="tab-generator" class="section active">
-    <div class="panel form-panel">
-      <h2>Call Report Entry</h2>
-      <div class="form-group">
-        <label>Report No:</label>
-        <input type="text" id="inReportNo" oninput="updateReport()">
-      </div>
-      <div class="form-group">
-        <label>Date:</label>
-        <input type="date" id="inDate" oninput="updateReport()">
-      </div>
-      <div class="form-group">
-        <label>Saved Party Select Karein:</label>
-        <select id="selectParty" onchange="fillPartyDetails()">
-          <option value="">-- Nayi Party / Manual Entry --</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Party / Customer Name:</label>
-        <input type="text" id="inClient" placeholder="Party ka naam" oninput="updateReport()">
-      </div>
-      <div class="form-group">
-        <label>Address / Location:</label>
-        <input type="text" id="inAddress" placeholder="Location" oninput="updateReport()">
-      </div>
-      <div class="form-group">
-        <label>Work Codes (Comma se alag karein):</label>
-        <input type="text" id="inCodes" placeholder="e.g. WIN10, NET01" oninput="updateReport()">
-        <small id="codeHint" style="color:#0056b3; font-size:11px; display:block; margin-top:3px;"></small>
-      </div>
-      <div class="form-group">
-        <label>Extra Remarks:</label>
-        <textarea id="inRemarks" rows="2" oninput="updateReport()"></textarea>
-      </div>
-      <div class="form-group">
-        <label>Engineer Name:</label>
-        <input type="text" id="inEng" value="Rajesh Patel" oninput="updateReport()">
-      </div>
-      <button class="btn btn-green" style="width:100%;" onclick="saveReport()">Save Report Data</button>
-      <button class="btn" style="width:100%;" onclick="window.print()">Print / Save PDF (A4)</button>
-    </div>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAUuuPmAndmNteeFl0VqsX2RYueyXHJ8u4",
+    authDomain: "https://firebaseapp.com",
+    databaseURL: "https://callreport-334e2-default-rtdb.firebaseio.com",
+    projectId: "callreport-334e2",
+    storageBucket: "callreport-334e2.firebasestorage.app",
+    messagingSenderId: "309728546455",
+    appId: "1:309728546455:web:e6dc8d19c80d80d7f0e3d2",
+    measurementId: "G-ZEK8M77ZE5"
+  };
 
-    <div class="a4-page">
-      <div class="header">
-        <div>
-          <div class="company-name">MARUTI INFOCOM</div>
-          <div class="company-sub">IT Desktop Support, Networking & AMC Services</div>
-        </div>
-        <div style="text-align:right; font-size:12px;">
-          <strong>Report No:</strong> <span id="outReportNo"></span><br>
-          <strong>Date:</strong> <span id="outDate"></span>
-        </div>
-      </div>
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
 
-      <div class="report-title">FIELD SERVICE / CALL REPORT</div>
-
-      <table>
-        <tr><td style="width:25%;"><strong>Customer Name:</strong></td><td id="outClient">-</td></tr>
-        <tr><td><strong>Address / Site:</strong></td><td id="outAddress">-</td></tr>
-      </table>
-
-      <table>
-        <thead><tr><th style="width:15%;">Code</th><th>Work Description / Action Taken</th></tr></thead>
-        <tbody id="workList"></tbody>
-      </table>
-
-      <div style="font-size:13px; margin-top:10px;">
-        <strong>Remarks:</strong> <span id="outRemarks">Nil</span>
-      </div>
-
-      <div class="footer-sign">
-        <div class="sign-line">Customer Signature & Stamp</div>
-        <div class="stamp-box">
-          MARUTI INFOCOM<br>
-          <span style="font-size:10px; font-weight:normal;">VERIFIED SERVICE ENGINEER</span><br>
-          <span id="outEngStamp" style="font-size:11px;"></span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="tab-history" class="section">
-    <div class="panel full-panel">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h2 style="border:none; margin:0;">Saved Call Reports (Party-Wise Filter)</h2>
-        <button class="btn btn-green" onclick="exportToCSV()">Export Filtered Data (Excel)</button>
-      </div>
-      <div class="filter-bar">
-        <strong>Filter By Party:</strong>
-        <select id="filterParty" onchange="renderHistory()">
-          <option value="ALL">All Parties (Sabhi)</option>
-        </select>
-        <strong>Search:</strong>
-        <input type="text" id="filterSearch" placeholder="Report No ya Code khojein..." onkeyup="renderHistory()">
-        <button class="btn btn-small" style="margin:0; background:#6c757d;" onclick="resetFilters()">Reset Filter</button>
-        <span style="margin-left:auto; font-weight:bold; font-size:13px;" id="filteredTotal">Total Calls: 0</span>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Report No</th>
-            <th>Date</th>
-            <th>Party Name</th>
-            <th>Work Codes</th>
-            <th>Engineer</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="historyTable"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div id="tab-parties" class="section">
-    <div class="panel full-panel">
-      <h2>Add / Manage Parties (Customers)</h2>
-      <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
-        <input type="text" id="newPartyName" placeholder="Party / Company Name *" style="width:30%; padding:8px;">
-        <input type="text" id="newPartyAddress" placeholder="Full Address / Location *" style="width:40%; padding:8px;">
-        <input type="text" id="newPartyPhone" placeholder="Mobile / Contact Person" style="width:15%; padding:8px;">
-        <button class="btn btn-green" style="width:12%; margin:0;" onclick="addParty()">Save Party</button>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th style="width:25%;">Party Name</th>
-            <th style="width:45%;">Address / Location</th>
-            <th style="width:20%;">Contact Info</th>
-            <th style="width:10%;">Action</th>
-          </tr>
-        </thead>
-        <tbody id="partyTable"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div id="tab-codes" class="section">
-    <div class="panel full-panel">
-      <h2>Add / Update Work Code</h2>
-      <div style="display:flex; gap:10px; margin-bottom:20px;">
-        <input type="text" id="newCode" placeholder="Code (e.g. SSD01)" style="width:20%; padding:8px;">
-        <input type="text" id="newDesc" placeholder="Kaam ka poora vivaran likhein..." style="width:65%; padding:8px;">
-        <button class="btn btn-green" style="width:15%; margin:0;" onclick="addCode()">Add Code</button>
-      </div>
-      <table>
-        <thead><tr><th style="width:15%;">Code</th><th>Description</th><th style="width:10%;">Action</th></tr></thead>
-        <tbody id="codeTable"></tbody>
-      </table>
-    </div>
-  </div>
-</div>
-<script>
   const defaultCodes = {
     "WIN10": "Windows 10/11 OS Installation, Driver Update & Basic Software Configuration.",
     "NET01": "LAN / Wi-Fi Network Troubleshooting, IP Configuration & Router/Switch Check.",
@@ -243,11 +24,22 @@
     "RAM01": "Hardware Diagnostics, RAM/SSD Upgrade & Internal Dust Cleaning."
   };
 
-  let workCodes = JSON.parse(localStorage.getItem('it_work_codes')) || defaultCodes;
-  let savedReports = JSON.parse(localStorage.getItem('it_call_reports')) || [];
-  let savedParties = JSON.parse(localStorage.getItem('it_parties')) || [];
+  let workCodes = { ...defaultCodes };
+  let savedReports = [];
+  let savedParties = [];
   let currentFilteredReports = [];
 
+  function saveWorkCodesToCloud() {
+    set(ref(db, 'callReportData/workCodes'), workCodes);
+  }
+
+  function saveReportsToCloud() {
+    set(ref(db, 'callReportData/reports'), savedReports);
+  }
+
+  function savePartiesToCloud() {
+    set(ref(db, 'callReportData/parties'), savedParties);
+  }
   function makeCell(text, isBold) {
     const td = document.createElement('td');
     if (isBold) {
@@ -275,42 +67,56 @@
     renderCodes();
     renderHistory();
     updateReport();
+
+    onValue(ref(db, 'callReportData'), (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        workCodes = data.workCodes || { ...defaultCodes };
+        savedReports = data.reports || [];
+        savedParties = data.parties || [];
+      } else {
+        saveWorkCodesToCloud();
+      }
+      document.getElementById('inReportNo').value = "CR-" + (101 + savedReports.length);
+      renderParties();
+      renderCodes();
+      renderHistory();
+      updateReport();
+    });
   }
 
-  function switchTab(tabName) {
+  window.switchTab = function(tabName) {
     document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
     document.getElementById('tab-' + tabName).classList.add('active');
     document.getElementById('btn-' + tabName).classList.add('active');
-  }
+  };
 
-  function addParty() {
+  window.addParty = function() {
     const name = document.getElementById('newPartyName').value.trim();
     const address = document.getElementById('newPartyAddress').value.trim();
     const phone = document.getElementById('newPartyPhone').value.trim();
     if (!name) { alert("Party ka naam dalna zaroori hai!"); return; }
 
     savedParties.push({ id: Date.now(), name: name, address: address, phone: phone });
-    localStorage.setItem('it_parties', JSON.stringify(savedParties));
+    savePartiesToCloud();
     document.getElementById('newPartyName').value = '';
     document.getElementById('newPartyAddress').value = '';
     document.getElementById('newPartyPhone').value = '';
-    renderParties();
-  }
+  };
 
-  function deleteParty(index) {
+  window.deleteParty = function(index) {
     if (confirm("Kya aap is party ko delete karna chahte hain?")) {
       savedParties.splice(index, 1);
-      localStorage.setItem('it_parties', JSON.stringify(savedParties));
-      renderParties();
+      savePartiesToCloud();
     }
-  }
-
+  };
   function renderParties() {
     document.getElementById('partyCount').innerText = savedParties.length;
     const tbody = document.getElementById('partyTable');
     const selectDropdown = document.getElementById('selectParty');
     const filterDropdown = document.getElementById('filterParty');
+    const currentFilter = filterDropdown.value;
 
     tbody.innerHTML = '';
     selectDropdown.innerHTML = '<option value="">-- Saved Party Chunein --</option>';
@@ -336,9 +142,11 @@
       opt2.textContent = p.name;
       filterDropdown.appendChild(opt2);
     });
+
+    if (currentFilter) filterDropdown.value = currentFilter;
   }
 
-  function fillPartyDetails() {
+  window.fillPartyDetails = function() {
     const idx = document.getElementById('selectParty').value;
     if (idx !== "") {
       document.getElementById('inClient').value = savedParties[idx].name;
@@ -348,9 +156,9 @@
       document.getElementById('inAddress').value = '';
     }
     updateReport();
-  }
+  };
 
-  function updateReport() {
+  window.updateReport = function() {
     document.getElementById('outReportNo').innerText = document.getElementById('inReportNo').value || '-';
     document.getElementById('outDate').innerText = document.getElementById('inDate').value || '-';
     document.getElementById('outClient').innerText = document.getElementById('inClient').value || '-';
@@ -391,9 +199,9 @@
       tr.appendChild(td);
       tbody.appendChild(tr);
     }
-  }
+  };
 
-  function saveReport() {
+  window.saveReport = function() {
     const client = document.getElementById('inClient').value.trim();
     if (!client) { alert("Kripya Party ka naam dalein!"); return; }
 
@@ -405,8 +213,7 @@
         address: document.getElementById('inAddress').value.trim(),
         phone: ''
       });
-      localStorage.setItem('it_parties', JSON.stringify(savedParties));
-      renderParties();
+      savePartiesToCloud();
     }
 
     const report = {
@@ -421,14 +228,10 @@
     };
 
     savedReports.unshift(report);
-    localStorage.setItem('it_call_reports', JSON.stringify(savedReports));
-    alert("Report Save Ho Gayi!");
-
-    document.getElementById('inReportNo').value = "CR-" + (101 + savedReports.length);
-    renderHistory();
-  }
-
-  function renderHistory() {
+    saveReportsToCloud();
+    alert("Report Cloud Par Save Ho Gayi!");
+  };
+  window.renderHistory = function() {
     document.getElementById('reportCount').innerText = savedReports.length;
     const selectedParty = document.getElementById('filterParty').value;
     const searchQuery = document.getElementById('filterSearch').value.toLowerCase();
@@ -459,13 +262,13 @@
       tr.appendChild(tdAct);
       tbody.appendChild(tr);
     });
-  }
+  };
 
-  function resetFilters() {
+  window.resetFilters = function() {
     document.getElementById('filterParty').value = "ALL";
     document.getElementById('filterSearch').value = "";
     renderHistory();
-  }
+  };
 
   function loadReport(index) {
     const r = savedReports[index];
@@ -483,29 +286,24 @@
   function deleteReport(index) {
     if (confirm("Kya aap is report ko delete karna chahte hain?")) {
       savedReports.splice(index, 1);
-      localStorage.setItem('it_call_reports', JSON.stringify(savedReports));
-      renderHistory();
+      saveReportsToCloud();
     }
   }
 
-  function addCode() {
+  window.addCode = function() {
     const code = document.getElementById('newCode').value.trim().toUpperCase();
     const desc = document.getElementById('newDesc').value.trim();
     if (!code || !desc) { alert("Code aur Description dono dalein!"); return; }
 
     workCodes[code] = desc;
-    localStorage.setItem('it_work_codes', JSON.stringify(workCodes));
+    saveWorkCodesToCloud();
     document.getElementById('newCode').value = '';
     document.getElementById('newDesc').value = '';
-    renderCodes();
-    updateReport();
-  }
+  };
 
   function deleteCode(code) {
     delete workCodes[code];
-    localStorage.setItem('it_work_codes', JSON.stringify(workCodes));
-    renderCodes();
-    updateReport();
+    saveWorkCodesToCloud();
   }
 
   function renderCodes() {
@@ -525,7 +323,7 @@
     });
   }
 
-  function exportToCSV() {
+  window.exportToCSV = function() {
     if (currentFilteredReports.length === 0) { alert("Export karne ke liye koi report nahi hai!"); return; }
     let csv = "Report No,Date,Party Name,Address,Work Codes,Remarks,Engineer\n";
     currentFilteredReports.forEach(r => {
@@ -538,7 +336,7 @@
     a.href = url;
     a.download = 'Call_Reports_' + partyName + '.csv';
     a.click();
-  }
+  };
 
   init();
 </script>
